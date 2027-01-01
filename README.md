@@ -69,8 +69,9 @@ JavaScript	Configuration and regression logic
 GitHub Actions	Automated CI pipeline
 npm	Dependency management
 
-Project Structure
+## Project Structure
 
+```text
 llm-ci-pipeline/
 │
 ├── .github/
@@ -92,8 +93,9 @@ llm-ci-pipeline/
 ├── promptfooconfig.js
 ├── promptfooconfig.ci.js
 └── README.md
+```
 
-Getting Started
+## Getting Started
 
 Prerequisites
 

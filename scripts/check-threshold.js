@@ -48,7 +48,7 @@ function rowPassed(row) {
 // Group rows by test description (repeated runs share the same description).
 const groups = new Map();
 for (const row of rows) {
-  const key = (row.vars && row.vars.description) || `test-${row.testIdx}`;
+	const key = row.testCase?.description || (row.vars && row.vars.description) || `test-${row.testIdx}`;
   if (!groups.has(key)) groups.set(key, []);
   groups.get(key).push(row);
 }

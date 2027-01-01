@@ -5,7 +5,7 @@
   "description": "Minimal LLM regression testing repo using Promptfoo and GitHub Actions",
   "scripts": {
     "eval": "promptfoo eval -c promptfooconfig.js",
-    "eval:ci": "promptfoo eval -c promptfooconfig.js --repeat 3 --output .promptfoo/latest-results.json && node scripts/check-threshold.js .promptfoo/latest-results.json",
+    "eval:ci": "promptfoo eval -c promptfooconfig.ci.js --repeat 3 --max-concurrency 1 --output .promptfoo/latest-results.json && node scripts/check-threshold.js .promptfoo/latest-results.json",
     "view": "promptfoo view"
   },
   "devDependencies": {

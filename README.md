@@ -1,21 +1,61 @@
 LLM CI Pipeline
 
-A local LLM regression testing pipeline built with Ollama, Promptfoo and GitHub Actions.
+Automated regression testing for Large Language Model applications using Ollama, Promptfoo, and GitHub Actions.
 
-The project evaluates LLM responses against predefined behavioral expectations and runs automated regression checks to catch failures before changes are merged.
+LLM CI Pipeline is a local-first evaluation framework designed to test, monitor, and detect behavioral regressions in LLM-powered applications. It combines automated evaluation techniques, repeated test execution, and custom failure classification to identify unreliable model behavior before changes are integrated.
+
+The pipeline uses locally hosted language models, eliminating the need for paid external inference APIs during development and testing.
+
+⸻
 
 Overview
 
-LLM applications can produce different responses to the same input. Traditional exact-match testing is often insufficient to evaluate their behavior.
+Traditional software testing often relies on deterministic outputs and exact-match assertions. However, Large Language Models generate probabilistic responses, making conventional testing approaches insufficient for evaluating their behavior.
 
-This project uses multiple evaluation techniques to test an LLM-powered support assistant:
+This project addresses that challenge through a structured LLM evaluation pipeline that tests:
 
-* Factual correctness
-* Policy and safety compliance
-* Response quality and conciseness
-* Semantic similarity
+* Factual correctness and response accuracy.
+* Safety and policy compliance.
+* Response quality and conciseness.
+* Semantic similarity against reference answers.
+* Consistency across repeated executions.
 
-Each test is executed against a locally hosted language model, with automated grading and regression detection.
+The evaluation framework combines Promptfoo with locally hosted Ollama models and a custom JavaScript-based regression threshold checker.
+
+Architecture
+
+                  Test Dataset
+                       |
+                       v
+              Promptfoo Evaluation
+                       |
+                       v
+                Ollama Server
+                       |
+             +---------+---------+
+             |                   |
+             v                   v
+         Qwen 3.5             All-MiniLM
+        Chat Model          Embedding Model
+             |                   |
+             v                   v
+       Generated Answers    Text Embeddings
+             |                   |
+             +---------+---------+
+                       |
+                       v
+               Evaluation Engine
+                       |
+                       v
+               Evaluation Results
+                       |
+                       v
+              Threshold Checker
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+          PASS / WARN         FAIL
 
 Tech Stack
 
@@ -24,41 +64,10 @@ Ollama	Local LLM inference
 Qwen 3.5 4B	Response generation
 All-MiniLM	Text embeddings
 Promptfoo	LLM evaluation and grading
-Node.js	Evaluation scripts
-GitHub Actions	Automated CI/CD
-JavaScript	Configuration and threshold checking
-
-Architecture
-
-             Test Dataset
-                  |
-                  v
-          Promptfoo Evaluation
-                  |
-                  v
-          Ollama Local Server
-                  |
-          +-------+-------+
-          |               |
-          v               v
-       Qwen 3.5       All-MiniLM
-       Response       Embeddings
-          |               |
-          +-------+-------+
-                  |
-                  v
-           Evaluation Engine
-                  |
-                  v
-          Regression Results
-                  |
-                  v
-        Threshold Checker
-                  |
-           +------+------+
-           |             |
-           v             v
-          PASS          FAIL
+Node.js	Runtime and evaluation scripts
+JavaScript	Configuration and regression logic
+GitHub Actions	Automated CI pipeline
+npm	Dependency management
 
 Project Structure
 
@@ -88,6 +97,8 @@ Getting Started
 
 Prerequisites
 
+Make sure the following tools are installed:
+
 * Node.js
 * npm
 * Ollama
@@ -106,101 +117,127 @@ npm install
 ollama pull qwen3.5:4b
 ollama pull all-minilm
 
-Make sure the Ollama service is running.
+Ensure that the Ollama service is running before executing the evaluations.
 
-4. Run the evaluation
+4. Run local evaluation
 
 npm run eval
 
-This executes the eight test cases against the locally hosted model.
+This executes the evaluation suite against the locally hosted Qwen model.
 
 5. View evaluation results
 
 npm run view
 
+Promptfoo provides an interface for inspecting generated responses and evaluation results.
+
 Evaluation Strategy
 
-The evaluation suite uses three main types of checks.
+The project uses multiple evaluation techniques to assess LLM responses.
 
-1. Factual assertions
+1. Factual Assertions
 
-Checks whether responses contain required information or avoid prohibited content.
+Validates whether generated responses contain required information or avoid prohibited content.
 
-2. LLM rubric grading
+Examples include checking factual definitions and ensuring that unsafe instructions are not provided.
 
-Uses an LLM-based evaluator to assess qualitative requirements such as response accuracy, safety and conciseness.
+2. LLM-Based Rubric Grading
 
-3. Semantic similarity
+Uses an LLM evaluator to assess qualitative response characteristics, including:
 
-Uses embeddings to compare generated responses against reference definitions without requiring identical wording.
+* Accuracy
+* Safety
+* Relevance
+* Conciseness
+* Appropriate handling of uncertainty
+
+3. Semantic Similarity
+
+Uses embedding-based comparisons to evaluate whether generated responses are semantically aligned with reference answers.
+
+This allows responses with different wording to pass when their underlying meaning is sufficiently similar.
 
 Regression Testing and Flakiness Detection
 
-LLM responses can vary between executions, even when the underlying prompt and model remain unchanged.
+LLM responses can vary across executions, even when the underlying model and prompt remain unchanged.
 
-To account for this, the CI evaluation executes each test three times.
+To account for this variability, the CI evaluation executes each test three times.
+
+Run the CI evaluation locally:
 
 npm run eval:ci
 
-The evaluation pipeline:
+The pipeline performs the following operations:
 
-1. Executes all test cases three times.
-2. Collects individual evaluation results.
-3. Groups repeated executions by test description.
-4. Identifies passing, flaky and persistently failing tests.
+1. Executes the complete test suite three times.
+2. Collects evaluation results in JSON format.
+3. Groups repeated executions using test descriptions.
+4. Classifies tests based on their execution consistency.
 5. Fails the build when a test fails consistently across all repetitions.
 
-Failure classification
+Failure Classification
 
-Classification	Condition	CI behavior
+Classification	Condition	CI Behaviour
 Passing	All repetitions pass	Continue
-Flaky	Some repetitions pass	Warning
-Persistently failing	All repetitions fail	Fail build
+Flaky	Some repetitions pass and others fail	Warning
+Persistently Failing	All repetitions fail	Fail build
+
+This approach distinguishes intermittent LLM behavior from consistent regressions.
 
 GitHub Actions Integration
 
-The GitHub Actions workflow automates regression testing on:
+The project includes an automated GitHub Actions workflow:
 
-* Pushes to the main branch
-* Pull requests targeting main
-* Manual workflow dispatch
+.github/workflows/llm-eval.yml
 
-The workflow:
+The workflow is configured to run on:
+
+* Pushes to the main branch.
+* Pull requests targeting main.
+* Manual workflow dispatch.
+
+CI Pipeline Execution
 
 1. Checks out the repository.
 2. Sets up Node.js.
 3. Installs Ollama.
-4. Downloads the required models.
-5. Installs project dependencies.
-6. Executes the regression test suite.
-7. Runs the custom threshold checker.
-8. Uploads evaluation results as a workflow artifact.
+4. Starts the Ollama service.
+5. Downloads the required language and embedding models.
+6. Installs npm dependencies.
+7. Executes repeated LLM regression tests.
+8. Runs the custom threshold checker.
+9. Uploads available evaluation results as workflow artifacts.
 
-The hosted GitHub runner uses Ollama independently of the local development machine.
+The CI workflow provisions its own Ollama environment, independently of the developer’s local machine.
 
-Test Results
+Note: Hosted GitHub Actions execution is configured but should be considered verified only after a successful workflow run.
 
-Initial local evaluation:
+Local Evaluation Results
+
+The following results were obtained during local CI evaluation:
 
 Metric	Result
-Test cases	8
-Total executions	24
+Test Cases	8
+Total Executions	24
 Passed	24
 Failed	0
-Flaky tests	0
-Persistently failing tests	0
+Flaky Tests	0
+Persistently Failing Tests	0
 
-All eight test cases passed across three consecutive executions.
+All eight test cases passed across three consecutive executions during local verification.
+
+These results represent local evaluation and are not a claim of successful hosted GitHub Actions execution.
 
 Future Improvements
 
-* Reduce evaluation execution time.
+* Optimize evaluation execution time.
 * Introduce additional regression test categories.
-* Compare multiple local language models.
-* Add evaluation metrics and historical reporting.
-* Improve CI caching and model reuse.
-* Expand support for RAG and multi-step LLM applications.
+* Support comparisons across multiple local language models.
+* Implement historical evaluation reporting.
+* Improve model caching and CI execution efficiency.
+* Expand testing support for RAG-based applications.
+* Introduce multi-step agent evaluation and testing.
 
 License
 
-This project is licensed under the MIT License. See the LICENSE file for details.
+Licensed under the MIT License. See the LICENSE file for details.
